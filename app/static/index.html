@@ -1,0 +1,827 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RideWise Assist</title>
+
+    <!-- Markdown renderer and HTML sanitizer -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f3f5f8;
+            color: #202938;
+        }
+
+        header {
+            background: #172b4d;
+            color: white;
+            padding: 20px 7%;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 25px;
+        }
+
+        header p {
+            color: #d6deeb;
+            margin-bottom: 0;
+            font-size: 14px;
+        }
+
+        main {
+            max-width: 950px;
+            margin: 30px auto;
+            padding: 0 18px;
+        }
+
+        .panel {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px #0000000d;
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            font-size: 19px;
+        }
+
+        label {
+            display: block;
+            margin-top: 12px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 9px;
+            border-radius: 7px;
+            border: 1px solid #ccd2dc;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid #9ac8ed;
+            border-color: #1769aa;
+        }
+
+        button {
+            background: #1769aa;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover:not(:disabled) {
+            background: #12558c;
+        }
+
+        button:disabled {
+            background: #9ca8b5;
+            cursor: not-allowed;
+        }
+
+        .secondary {
+            background: #596579;
+        }
+
+        .secondary:hover:not(:disabled) {
+            background: #414d60;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #status {
+            color: #167344;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        #error {
+            color: #c0392b;
+            font-size: 14px;
+        }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .chat-header h2 {
+            margin: 0;
+        }
+
+        .new-chat {
+            width: auto;
+            margin: 0;
+        }
+
+        #chatBox {
+            height: 480px;
+            overflow-y: auto;
+            padding: 16px;
+            background: #f7f8fa;
+            border-radius: 9px;
+            margin: 18px 0;
+            border: 1px solid #e4e8ee;
+        }
+
+        .message {
+            max-width: 90%;
+            padding: 13px 16px;
+            margin: 12px 0;
+            border-radius: 12px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+            font-size: 14px;
+        }
+
+        .user {
+            background: #dceeff;
+            margin-left: auto;
+            border-bottom-right-radius: 3px;
+        }
+
+        .assistant {
+            background: white;
+            border: 1px solid #e1e6ed;
+            margin-right: auto;
+            border-bottom-left-radius: 3px;
+        }
+
+        .message p {
+            margin: 7px 0;
+        }
+
+        .message h1,
+        .message h2,
+        .message h3,
+        .message h4 {
+            color: #172b4d;
+            margin: 16px 0 8px;
+        }
+
+        .message h1 { font-size: 20px; }
+        .message h2 { font-size: 18px; }
+        .message h3 { font-size: 16px; }
+        .message h4 { font-size: 14px; }
+
+        .message ul,
+        .message ol {
+            padding-left: 23px;
+            line-height: 1.8;
+        }
+
+        .message table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0;
+            background: white;
+            font-size: 13px;
+        }
+
+        .message th,
+        .message td {
+            border: 1px solid #dce1e8;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .message th {
+            background: #e9eef5;
+            color: #172b4d;
+        }
+
+        .message tr:nth-child(even) {
+            background: #f8fafc;
+        }
+
+        .message strong {
+            color: #172b4d;
+        }
+
+        .message blockquote {
+            margin: 12px 0;
+            padding: 10px 14px;
+            border-left: 4px solid #1769aa;
+            background: #f0f5fa;
+        }
+
+        .message code {
+            background: #edf0f4;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+
+        .message pre {
+            overflow-x: auto;
+            padding: 12px;
+            background: #edf0f4;
+            border-radius: 7px;
+        }
+
+        .message pre code {
+            padding: 0;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .chat-input button {
+            width: 110px;
+        }
+
+        #sources {
+            margin-top: 15px;
+            padding: 12px;
+            background: #f0f5fa;
+            border-radius: 7px;
+            color: #43536a;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .typing {
+            color: #697586;
+            font-style: italic;
+            font-size: 13px;
+            margin: 10px 0;
+        }
+
+        .session-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                margin: 15px auto;
+            }
+
+            .panel {
+                padding: 15px;
+            }
+
+            #chatBox {
+                height: 420px;
+            }
+
+            .message {
+                max-width: 100%;
+            }
+
+            .chat-input {
+                flex-direction: column;
+            }
+
+            .chat-input button {
+                width: 100%;
+            }
+
+            .new-chat {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>RideWise Assist</h1>
+    <p>Your intelligent RideWise customer and support assistant</p>
+</header>
+
+<main>
+
+    <!-- SESSION MANAGEMENT -->
+
+    <section class="panel">
+
+        <h2>Session Management</h2>
+
+        <label for="role">Select your role</label>
+
+        <select id="role">
+            <option value="customer">Customer</option>
+            <option value="agent">Support Agent</option>
+        </select>
+
+        <div id="customerField">
+
+            <label for="customerId">Customer ID</label>
+
+            <input
+                id="customerId"
+                type="text"
+                placeholder="Example: CUST0001"
+            >
+
+        </div>
+
+        <button id="startBtn" onclick="startSession()">
+            Start Session
+        </button>
+
+        <button
+            id="endBtn"
+            class="secondary hidden"
+            onclick="endSession()"
+        >
+            End Session
+        </button>
+
+        <div class="session-info">
+            <p id="status">No active session</p>
+        </div>
+
+        <p id="error"></p>
+
+    </section>
+
+
+    <!-- CHAT INTERFACE -->
+
+    <section class="panel">
+
+        <div class="chat-header">
+
+            <h2>Chat with RideWise Assist</h2>
+
+            <button
+                id="newChatBtn"
+                class="secondary new-chat"
+                onclick="newConversation()"
+                disabled
+            >
+                + New Conversation
+            </button>
+
+        </div>
+
+        <div id="chatBox" aria-live="polite">
+            <p>Start a session to begin chatting.</p>
+        </div>
+
+        <div class="chat-input">
+
+            <input
+                id="question"
+                type="text"
+                placeholder="Ask a RideWise question..."
+                disabled
+            >
+
+            <button
+                id="sendBtn"
+                onclick="sendMessage()"
+                disabled
+            >
+                Send
+            </button>
+
+        </div>
+
+        <div id="sources" class="hidden"></div>
+
+    </section>
+
+</main>
+
+
+<script>
+
+    // DOM ELEMENT REFERENCES
+
+    const role = document.getElementById("role");
+
+    const customerField =
+        document.getElementById("customerField");
+
+    const customerId =
+        document.getElementById("customerId");
+
+    const question =
+        document.getElementById("question");
+
+    const sendBtn =
+        document.getElementById("sendBtn");
+
+    const chatBox =
+        document.getElementById("chatBox");
+
+    const status =
+        document.getElementById("status");
+
+    const error =
+        document.getElementById("error");
+
+    const sources =
+        document.getElementById("sources");
+
+    const startBtn =
+        document.getElementById("startBtn");
+
+    const endBtn =
+        document.getElementById("endBtn");
+
+    const newChatBtn =
+        document.getElementById("newChatBtn");
+
+
+    // APPLICATION STATE
+
+    let sessionActive = false;
+    let requestInProgress = false;
+
+
+    // ROLE SELECTION
+
+    role.addEventListener("change", () => {
+
+        customerField.classList.toggle(
+            "hidden",
+            role.value !== "customer"
+        );
+
+    });
+
+
+    // ADD MESSAGE TO CHAT
+
+    function addMessage(type, text) {
+
+        const message = document.createElement("div");
+
+        message.className = "message " + type;
+
+        if (type === "assistant") {
+
+            const renderedHTML = marked.parse(text || "");
+
+            message.innerHTML = DOMPurify.sanitize(renderedHTML);
+
+        } else {
+
+            message.textContent = text;
+
+        }
+
+        chatBox.appendChild(message);
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+    }
+
+
+    // START CUSTOMER OR AGENT SESSION
+
+    async function startSession() {
+
+        if (requestInProgress || sessionActive) return;
+
+        error.textContent = "";
+
+        const payload = {
+            role: role.value
+        };
+
+        if (role.value === "customer") {
+
+            const id = customerId.value.trim();
+
+            if (!id) {
+
+                error.textContent =
+                    "Please enter your customer ID.";
+
+                return;
+
+            }
+
+            payload.customer_id = id;
+
+        }
+
+        startBtn.disabled = true;
+
+        try {
+
+            const response = await fetch("/session/start", {
+
+                method: "POST",
+
+                credentials: "same-origin",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(payload)
+
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.detail || "Unable to start session."
+                );
+
+            }
+
+            sessionActive = true;
+
+            question.disabled = false;
+            sendBtn.disabled = false;
+            newChatBtn.disabled = false;
+
+            startBtn.classList.add("hidden");
+            endBtn.classList.remove("hidden");
+
+            role.disabled = true;
+            customerId.disabled = true;
+
+            status.textContent =
+                "Active session: " + data.role;
+
+            chatBox.innerHTML = "";
+
+            sources.classList.add("hidden");
+            sources.textContent = "";
+
+            addMessage(
+                "assistant",
+                "Welcome to RideWise Assist. How can I help you?"
+            );
+
+            question.focus();
+
+        } catch (err) {
+
+            error.textContent = err.message;
+
+        } finally {
+
+            if (!sessionActive) {
+                startBtn.disabled = false;
+            }
+
+        }
+
+    }
+
+
+    // START NEW CONVERSATION
+
+    function newConversation() {
+
+        if (!sessionActive || requestInProgress) return;
+
+        chatBox.innerHTML = "";
+
+        sources.textContent = "";
+        sources.classList.add("hidden");
+
+        error.textContent = "";
+
+        question.value = "";
+
+        addMessage(
+            "assistant",
+            "New conversation started. How can I help you?"
+        );
+
+        question.focus();
+
+    }
+
+
+    // SEND QUESTION TO BACKEND
+
+    async function sendMessage() {
+
+        const text = question.value.trim();
+
+        if (
+            !text ||
+            !sessionActive ||
+            requestInProgress
+        ) {
+            return;
+        }
+
+        question.value = "";
+
+        addMessage("user", text);
+
+        requestInProgress = true;
+
+        sendBtn.disabled = true;
+        newChatBtn.disabled = true;
+
+        error.textContent = "";
+
+        sources.textContent = "";
+        sources.classList.add("hidden");
+
+        const typing = document.createElement("div");
+
+        typing.className = "typing";
+        typing.textContent = "RideWise Assist is thinking...";
+
+        chatBox.appendChild(typing);
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        try {
+
+            const response = await fetch("/chat", {
+
+                method: "POST",
+
+                credentials: "same-origin",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    question: text
+                })
+
+            });
+
+            const data = await response.json();
+
+            typing.remove();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.detail || "Chat request failed."
+                );
+
+            }
+
+            addMessage(
+                "assistant",
+                data.answer || "No answer returned."
+            );
+
+            // DISPLAY POLICY SOURCES
+
+            if (
+                data.policy_sources &&
+                data.policy_sources.length
+            ) {
+
+                const sourceText = data.policy_sources.map(item => {
+
+                    return `${item.source} (Page ${item.page})`;
+
+                }).join(" | ");
+
+                sources.textContent =
+                    "Sources: " + sourceText;
+
+                sources.classList.remove("hidden");
+
+            }
+
+        } catch (err) {
+
+            typing.remove();
+
+            addMessage(
+                "assistant",
+                "Sorry, something went wrong: " + err.message
+            );
+
+        } finally {
+
+            requestInProgress = false;
+
+            sendBtn.disabled = !sessionActive;
+            newChatBtn.disabled = !sessionActive;
+
+            question.focus();
+
+        }
+
+    }
+
+
+    // END SESSION
+
+    async function endSession() {
+
+        if (requestInProgress) return;
+
+        endBtn.disabled = true;
+
+        try {
+
+            const response = await fetch("/session/end", {
+
+                method: "POST",
+
+                credentials: "same-origin"
+
+            });
+
+            if (!response.ok) {
+
+                throw new Error("Unable to end session.");
+
+            }
+
+        } catch (err) {
+
+            error.textContent = err.message;
+            endBtn.disabled = false;
+            return;
+
+        }
+
+        sessionActive = false;
+
+        question.disabled = true;
+        sendBtn.disabled = true;
+        newChatBtn.disabled = true;
+
+        startBtn.classList.remove("hidden");
+        endBtn.classList.add("hidden");
+
+        startBtn.disabled = false;
+        endBtn.disabled = false;
+
+        role.disabled = false;
+        customerId.disabled = false;
+
+        status.textContent = "Session ended.";
+
+        chatBox.innerHTML =
+            "<p>Start a new session to continue.</p>";
+
+        sources.textContent = "";
+        sources.classList.add("hidden");
+
+        question.value = "";
+        error.textContent = "";
+
+    }
+
+
+    // ENTER KEY SUPPORT
+
+    question.addEventListener("keydown", event => {
+
+        if (
+            event.key === "Enter" &&
+            !sendBtn.disabled
+        ) {
+
+            sendMessage();
+
+        }
+
+    });
+
+</script>
+
+</body>
+</html>
